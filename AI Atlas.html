@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Atlas</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0f19;
+  --card:#111827;
+  --border:#1f2937;
+  --text:#f3f4f6;
+  --muted:#9ca3af;
+  --accent:#6366f1;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Inter;}
+body{background:var(--bg);color:var(--text);scroll-behavior:smooth;overflow-x:hidden;}
+.ticker{background:#0f172a;padding:10px;text-align:center;font-size:14px;color:var(--accent);border-bottom:1px solid var(--border);}
+.hero{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;padding:20px;}
+.hero-content{position:relative;z-index:2;max-width:900px;}
+.badge{display:inline-block;padding:6px 14px;border-radius:20px;background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.4);font-size:13px;margin-bottom:20px;}
+.hero h1{font-size:54px;font-weight:800;line-height:1.2;}
+.gradient-text{background:linear-gradient(90deg,#6366f1,#8b5cf6,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero p{margin-top:20px;font-size:18px;color:var(--muted);}
+.hero button{margin-top:30px;padding:14px 30px;border:none;border-radius:10px;background:linear-gradient(90deg,#6366f1,#8b5cf6);color:white;font-size:16px;cursor:pointer;transition:0.3s;}
+.hero button:hover{transform:translateY(-3px);box-shadow:0 10px 25px rgba(99,102,241,0.4);}
+.stats{margin-top:40px;display:flex;justify-content:center;gap:50px;flex-wrap:wrap;}
+.stats h3{font-size:24px;}
+.stats span{font-size:13px;color:var(--muted);}
+#aiCanvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:1;}
+.directory{padding:80px 40px;}
+.controls{display:flex;gap:15px;flex-wrap:wrap;margin-bottom:20px;}
+input,select{padding:10px 15px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);}
+.compare-btn{padding:10px 20px;background:var(--accent);border:none;border-radius:8px;color:white;cursor:pointer;}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:25px;margin-top:30px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;transition:0.3s;cursor:pointer;text-decoration:none;color:inherit;display:block;}
+.card:hover{transform:translateY(-6px);border-color:var(--accent);}
+.card img{width:50px;height:50px;object-fit:contain;margin-bottom:15px;}
+.card h3{font-size:18px;margin-bottom:8px;}
+.category{font-size:13px;color:var(--muted);margin-bottom:8px;}
+.stars{color:#facc15;}
+.modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:9999;}
+.modal-content{background:var(--card);padding:30px;border-radius:16px;width:80%;max-width:800px;}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.close-btn{margin-top:20px;background:#ef4444;border:none;padding:8px 15px;border-radius:8px;color:white;cursor:pointer;}
+.footer{text-align:center;padding:40px;color:var(--muted);font-size:14px;}
+</style>
+</head>
+<body>
+
+<div class="ticker" id="ticker">Loading live AI activity...</div>
+
+<section class="hero">
+  <div class="hero-content">
+    <div class="badge">🚀 10+ AI Tools Curated</div>
+    <h1>Explore The World of <span class="gradient-text">AI Atlas</span></h1>
+    <p>100% working, 24/7 updated, best AI directory for discovering, comparing, and evaluating AI tools.</p>
+    <button onclick="document.getElementById('directory').scrollIntoView()">Explore AI Tools →</button>
+    <div class="stats">
+      <div><h3>10+</h3><span>AI Tools</span></div>
+      <div><h3>5+</h3><span>Categories</span></div>
+      <div><h3>24/7</h3><span>Live Updates</span></div>
+    </div>
+  </div>
+  <canvas id="aiCanvas"></canvas>
+</section>
+
+<section class="directory" id="directory">
+<div class="controls">
+  <input type="text" id="search" placeholder="Search AI tool...">
+  <select id="category">
+    <option value="All">All Categories</option>
+    <option value="Chat">Chat</option>
+    <option value="Image">Image</option>
+    <option value="Video">Video</option>
+    <option value="Productivity">Productivity</option>
+  </select>
+  <button class="compare-btn" onclick="openCompare()">Compare Selected Tools</button>
+</div>
+
+<div class="grid" id="toolsContainer"></div>
+</section>
+
+<div class="modal" id="compareModal">
+  <div class="modal-content">
+    <h2 style="text-align:center;margin-bottom:20px;">Tool Comparison</h2>
+    <div class="compare-grid" id="compareContent"></div>
+    <div style="text-align:center;">
+      <button class="close-btn" onclick="closeCompare()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer">AI Atlas © 2026</div>
+
+<script>
+const tools=[
+{name:"ChatGPT", domain:"openai.com", category:"Chat", rating:4.8, logo:"logos/chatgpt.png"},
+{name:"Claude", domain:"anthropic.com", category:"Chat", rating:4.7, logo:"logos/claude.png"},
+{name:"Gemini", domain:"google.com", category:"Chat", rating:4.5, logo:"logos/gemini.png"},
+{name:"Perplexity", domain:"perplexity.ai", category:"Chat", rating:4.6, logo:"logos/perplexity.png"},
+{name:"Midjourney", domain:"midjourney.com", category:"Image", rating:4.7, logo:"logos/midjourney.png"},
+{name:"DALL·E", domain:"openai.com", category:"Image", rating:4.5, logo:"logos/dalle.png"},
+{name:"Runway", domain:"runwayml.com", category:"Video", rating:4.4, logo:"logos/runway.png"},
+{name:"Synthesia", domain:"synthesia.io", category:"Video", rating:4.2, logo:"logos/synthesia.png"},
+{name:"Notion AI", domain:"notion.so", category:"Productivity", rating:4.5, logo:"logos/notion.png"},
+{name:"Grammarly", domain:"grammarly.com", category:"Productivity", rating:4.6, logo:"logos/grammarly.png"},
+{name:"Fireflies AI", domain:"fireflies.ai", category:"Productivity", rating:4.2, logo:"logos/fireflies.png"},
+{name:"Lensa AI", domain:"lensa.ai", category:"Image", rating:4.4, logo:"logos/lensa.png"},
+{name:"Beautiful.ai", domain:"beautiful.ai", category:"Productivity", rating:4.3, logo:"logos/beautiful.png"},
+{name:"Tome", domain:"tome.app", category:"Productivity", rating:4.2, logo:"logos/tome.png"},
+{name:"Scenario", domain:"scenario.com", category:"Image", rating:4.1, logo:"logos/scenario.png"},
+{name:"Designs.ai", domain:"designs.ai", category:"Image", rating:4.0, logo:"logos/designs.png"},
+{name:"Pictory", domain:"pictory.ai", category:"Video", rating:4.1, logo:"logos/pictory.png"},
+{name:"Synths.video", domain:"synths.video", category:"Video", rating:4.0, logo:"logos/synths.png"},
+{name:"Writesonic Chat", domain:"writesonic.com", category:"Chat", rating:4.2, logo:"logos/writesonic.png"},
+{name:"AISEO", domain:"aiseo.ai", category:"Productivity", rating:4.1, logo:"logos/aiseo.png"},
+{name:"CopyMonkey", domain:"copymonkey.ai", category:"Productivity", rating:4.0, logo:"logos/copymonkey.png"},
+{name:"Rytr", domain:"rytr.me", category:"Productivity", rating:4.1, logo:"logos/rytr.png"},
+{name:"Murf AI", domain:"murf.ai", category:"Video", rating:4.2, logo:"logos/murf.png"},
+{name:"DeepL Write", domain:"deepl.com", category:"Productivity", rating:4.5, logo:"logos/deepl.png"},
+{name:"Replika", domain:"replika.ai", category:"Chat", rating:4.1, logo:"logos/replika.png"},
+{name:"AI Picasso", domain:"aipicasso.com", category:"Image", rating:4.0, logo:"logos/aipicasso.png"},
+{name:"Socratic AI", domain:"socratic.org", category:"Productivity", rating:4.2, logo:"logos/socratic.png"},
+{name:"Magic Write", domain:"notion.so", category:"Productivity", rating:4.3, logo:"logos/magicwrite.png"},
+{name:"Krisp", domain:"krisp.ai", category:"Productivity", rating:4.2, logo:"logos/krisp.png"},
+{name:"AI Image Enlarger", domain:"imglarger.com", category:"Image", rating:4.1, logo:"logos/imageenlarger.png"},
+{name:"Chatbase", domain:"chatbase.co", category:"Chat", rating:4.2, logo:"logos/chatbase.png"},
+{name:"AI Experiments", domain:"experiments.withgoogle.com", category:"Chat", rating:4.0, logo:"logos/ai_experiments.png"},
+{name:"Boomy", domain:"boomy.com", category:"Productivity", rating:4.1, logo:"logos/boomy.png"},
+{name:"ElevenLabs", domain:"elevenlabs.io", category:"Productivity", rating:4.3, logo:"logos/elevenlabs.png"},
+{name:"DeepAI", domain:"deepai.org", category:"Image", rating:4.0, logo:"logos/deepai.png"}
+];
+let selected=[];
+
+function displayTools(list){
+  const container=document.getElementById("toolsContainer");
+  container.innerHTML="";
+  list.forEach(tool=>{
+    container.innerHTML+=`
+    <a href="https://${tool.domain}" target="_blank" class="card">
+      <img src="${tool.logo}" onerror="this.src='https://via.placeholder.com/50'">
+      <h3>${tool.name}</h3>
+      <div class="category">${tool.category}</div>
+      <div class="stars">${"★".repeat(Math.round(tool.rating))}</div>
+      <small>${tool.rating}/5</small>
+      <div style="margin-top:10px;">
+        <input type="checkbox" id="select-${tool.name}" onchange="toggleSelect('${tool.name}', this)"> Select for Compare
+      </div>
+    </a>`;
+  });
+}
+
+function toggleSelect(name, checkbox){
+  if(checkbox.checked){
+    if(selected.length < 2){
+      selected.push(name);
+    } else {
+      checkbox.checked = false;
+      alert("You can select only 2 tools at a time.");
+    }
+  } else {
+    selected = selected.filter(n => n !== name);
+  }
+}
+
+function openCompare(){
+  if(selected.length !== 2){ alert("Select exactly 2 tools."); return; }
+  const content=document.getElementById("compareContent");
+  content.innerHTML="";
+  selected.forEach(name=>{
+    const tool=tools.find(t=>t.name===name);
+    content.innerHTML+=`
+      <div>
+        <h3><a href='https://${tool.domain}' target='_blank'>${tool.name}</a></h3>
+        <p>Category: ${tool.category}</p>
+        <p>Rating: ${tool.rating}/5</p>
+        <p>Website: <a href='https://${tool.domain}' target='_blank'>${tool.domain}</a></p>
+      </div>`;
+  });
+  document.getElementById("compareModal").style.display="flex";
+}
+
+function closeCompare(){document.getElementById("compareModal").style.display="none";}
+
+function filterTools(){
+  const text=document.getElementById("search").value.toLowerCase();
+  const cat=document.getElementById("category").value;
+  const filtered=tools.filter(t=>
+    t.name.toLowerCase().includes(text) &&
+    (cat==="All"||t.category===cat)
+  );
+  displayTools(filtered);
+}
+
+document.getElementById("search").addEventListener("input",filterTools);
+document.getElementById("category").addEventListener("change",filterTools);
+
+displayTools(tools);
+
+/* TICKER */
+const messages=["+3 new AI tools added today","Trending: ChatGPT vs Claude","AI Atlas updated 24/7","Users comparing tools live"];
+let i=0;
+setInterval(()=>{
+  document.getElementById("ticker").innerText=messages[i];
+  i=(i+1)%messages.length;
+},3000);
+
+/* PARTICLES */
+const canvas=document.getElementById("aiCanvas");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+let particles=[];
+for(let i=0;i<60;i++){
+  particles.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,r:Math.random()*2,dx:(Math.random()-0.5)*0.5,dy:(Math.random()-0.5)*0.5});
+}
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="rgba(99,102,241,0.6)";
+  particles.forEach(p=>{
+    p.x+=p.dx;p.y+=p.dy;
+    if(p.x<0||p.x>canvas.width)p.dx*=-1;
+    if(p.y<0||p.y>canvas.height)p.dy*=-1;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+  });
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+<script>
+async function sendAIMessage() {
+  const input = document.getElementById('aiInput');
+  const message = input.value.trim();
+  if(!message) return;
+
+  addMessage('user', message);
+  input.value = '';
+
+  addMessage('ai', 'Thinking... 🤖');
+
+  try {
+    const response = await fetch('http://localhost:3000/ask', {  // replace with your server URL if hosted
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ message })
+    });
+
+    const data = await response.json();
+    // remove the "Thinking..." message
+    const chat = document.getElementById('aiChatContent');
+    chat.lastChild.remove();
+    addMessage('ai', data.reply);
+
+  } catch (err) {
+    console.error(err);
+    addMessage('ai', "Sorry, I couldn't connect to the AI server.");
+  }
+}
+
+function addMessage(type, text) {
+  const chat = document.getElementById('aiChatContent');
+  const div = document.createElement('div');
+  div.className = type === 'ai' ? 'aiMessage' : 'userMessage';
+  div.innerHTML = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// Optional: panel toggle function stays the same
+function toggleAIAssistant() {
+  const panel = document.getElementById('aiAssistantPanel');
+  panel.classList.toggle('open');
+}
+</script>
+<body>
+    <!-- Your HTML content here -->
+    <div class="atlas-container">
+        <div class="ai-card">
+            <h3>AI Tool 1</h3>
+            <button>Learn More</button>
+        </div>
+    </div>
+
+    <!-- Link JavaScript here -->
+    <script src="script.js"></script>
+</body>
+</body>
+</html>
